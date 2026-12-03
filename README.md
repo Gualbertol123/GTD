@@ -1065,7 +1065,8 @@ run side by side on Ubuntu with Node 20 (as on Netlify):
   `functional-board.mjs` (board, recurring tasks, In evidenza, projects, phone),
   `functional-tabs.mjs` (Weekly, Report, Calendar, Reflection, Products, Music,
   Settings, login, addresses, languages, refused writes, offline),
-  `board-cards.mjs` (memoised cards, desktop and phone), `offline-pwa.mjs` (the installed app
+  `board-cards.mjs` (memoised cards, desktop and phone), `audio-output.mjs`
+  (the ♪ *Uscita audio* panel, fake outputs), `offline-pwa.mjs` (the installed app
   offline, against a production build) and a quick `hoverdiff.mjs` pointer
   sweep (one skin, one size; the hover rule in §10). On a failure the logs and
   screenshots are attached to the run as the `browser-checks` artifact.
@@ -1076,7 +1077,7 @@ The same browser checks, locally (from `web/`):
 npm install
 npm run test:browser:install     # once: Playwright's Chromium
 npm run test:browser             # all of them; about 11 minutes
-npm run test:browser -- --only=board,cards   # just some: board tabs cards offline hover
+npm run test:browser -- --only=board,cards   # just some: board tabs cards audio offline hover
 ```
 
 `test:browser` (`web/scripts/ux/run-checks.mjs`) starts its own dev server on
@@ -1342,7 +1343,10 @@ sweeps the running app with the pointer (see `UX_AUDIT.md`).
   logs every other device out within about 30 seconds.
 - **Transport and browser.** Everything is HTTPS; `netlify.toml` sends HSTS, a
   strict Content Security Policy, `X-Frame-Options: DENY`, `nosniff`,
-  `no-referrer` and a locked-down `Permissions-Policy`.
+  `no-referrer` and a locked-down `Permissions-Policy` (camera, location,
+  payment and USB off everywhere; the microphone allowed only to the app's own
+  page, never to the YouTube/Spotify frames, because the ♪ *Uscita audio* panel
+  asks for it once to read the output names — nothing is recorded).
 
 **What the shared account does not do:** separate teammates from each other.
 Anyone with the team password can read every reflection and personal note

@@ -6,7 +6,9 @@
 // route that audio to another output (setSinkId only works on the page's own
 // media), and capturing the tab to re-route it would break YouTube's and
 // Spotify's terms. So the computer picks the output; the app shows the list,
-// marks the one in use, follows changes live, and opens the system's picker.
+// marks the one in use, follows changes live, and opens the system's picker:
+// clicking another output opens it and says which one to choose there, until
+// the computer switches (devicechange).
 // -----------------------------------------------------------------------------
 
 export type Os = "windows" | "mac" | "other";

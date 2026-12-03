@@ -81,18 +81,23 @@ function useOutputs(watch: boolean) {
     return () => md.removeEventListener?.("devicechange", read);
   }, [watch, supported, read]);
 
+  /** Set when the browser said no, so the panel says so instead of doing nothing. */
+  const [refused, setRefused] = useState(false);
+
   /** Chrome / Edge give names only once the page may use a microphone: asked once, nothing is recorded. */
   const askNames = useCallback(async () => {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       s.getTracks().forEach((tr) => tr.stop());
+      setRefused(false);
     } catch (e) {
       mlog("audio outputs: names refused", { error: String(e) });
+      setRefused(true);
     }
     await read();
   }, [read]);
 
-  return { list, inUse, supported, askNames };
+  return { list, inUse, supported, askNames, refused };
 }
 
 export function AudioOutputButton({ className = "mt-iconbtn" }: { className?: string }) {
@@ -104,7 +109,16 @@ export function AudioOutputButton({ className = "mt-iconbtn" }: { className?: st
   const os = osOf();
   const link = systemPickerUrl(os);
   // Followed while the button is on screen, so a pill tells when the output changes.
-  const { list, inUse, supported, askNames } = useOutputs(true);
+  const { list, inUse, supported, askNames, refused } = useOutputs(true);
+  // The output clicked in the list: the system picker is open and the panel says
+  // what to choose there, until the computer switches to it (devicechange).
+  const [want, setWant] = useState<string | null>(null);
+  useEffect(() => {
+    if (want && inUse === want) setWant(null);
+  }, [want, inUse]);
+  useEffect(() => {
+    if (!open) setWant(null);
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
@@ -158,21 +172,49 @@ export function AudioOutputButton({ className = "mt-iconbtn" }: { className?: st
             </div>
             {supported && list && list.length > 0 && (
               <ul className="ao-list">
-                {list.map((o, i) => (
-                  <li key={o.id} className={o.active ? "is-on" : ""} aria-current={o.active || undefined}>
-                    <Ico kind={o.kind} size={16} />
-                    <span className="ao-name">{o.label || t("ux.music.outUnnamed", { n: i + 1 })}</span>
-                    {o.active && <span className="ao-tag">{t("ux.music.outActive")}</span>}
-                  </li>
-                ))}
+                {list.map((o, i) => {
+                  const name = o.label || t("ux.music.outUnnamed", { n: i + 1 });
+                  const body = (
+                    <>
+                      <Ico kind={o.kind} size={16} />
+                      <span className="ao-name">{name}</span>
+                      {o.active ? <span className="ao-tag">{t("ux.music.outActive")}</span> : link ? <span className="ao-go">{t("ux.music.outUse")}</span> : null}
+                    </>
+                  );
+                  return (
+                    <li key={o.id} className={o.active ? "is-on" : want === name ? "is-want" : ""} aria-current={o.active || undefined}>
+                      {/* Another output, where the system picker can be opened: a click opens it, and the panel says what to choose. */}
+                      {!o.active && link ? (
+                        <a
+                          className="ao-row"
+                          href={link}
+                          aria-label={t("ux.music.outUseAria", { d: name })}
+                          onClick={() => {
+                            setWant(name);
+                            mlog("audio outputs: switch asked", { os, named: !!o.label });
+                          }}
+                        >
+                          {body}
+                        </a>
+                      ) : (
+                        <div className="ao-row">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
+            )}
+            {want && (
+              <p className="ao-want" role="status">
+                {t(os === "mac" ? "ux.music.outPickMac" : "ux.music.outPickWin", { d: want })}
+              </p>
             )}
             {supported && list && !named && list.length > 0 && (
               <div className="ao-names">
                 <button className="ao-link" onClick={() => void askNames()}>
                   {t("ux.music.outShowNames")}
                 </button>
-                <small>{t("ux.music.outNamesNote")}</small>
+                <small role={refused ? "alert" : undefined}>{t(refused ? "ux.music.outNamesRefused" : "ux.music.outNamesNote")}</small>
               </div>
             )}
             {(!supported || (list && list.length === 0)) && <p className="ao-note">{t("ux.music.outNoList")}</p>}

@@ -7,19 +7,20 @@
 //                                          `npx playwright install chromium`)
 //   node scripts/ux/run-checks.mjs [options]
 //
-//   --only=board,tabs,cards,offline,hover   which checks (default: all)
+//   --only=board,tabs,cards,audio,offline,hover   which checks (default: all)
 //   --no-retry                              no second try for a failed section
 //
 //   board    functional-board.mjs   board, recurring, In evidenza, projects, phone
 //   tabs     functional-tabs.mjs    the other tabs, login, addresses, languages
 //   cards    board-cards.mjs        memoised board cards (desktop and phone)
+//   audio    audio-output.mjs       the ♪ "Uscita audio" panel (fake outputs)
 //   offline  offline-pwa.mjs        the installed app offline (production build)
 //   hover    hoverdiff.mjs          the pointer sweep, cut down to one skin
 //                                   (classic), one size (1440x900) and one
 //                                   screen per page; the full sweep is
 //                                   `node scripts/ux/hoverdiff.mjs`
 //
-//   DEV_PORT=5199      dev server for board / tabs / cards / hover
+//   DEV_PORT=5199      dev server for board / tabs / cards / audio / hover
 //   PREVIEW_PORT=5198  production preview for offline (the service worker
 //                      only runs in a production build, built to dist-stub/)
 //   OUT=ux-results     screenshots and one .log per check
@@ -62,6 +63,7 @@ const CHECKS = [
   { name: "board", script: "functional-board.mjs", server: "dev", sections: /^== (.+)$/gm, rerun: (s) => [s] },
   { name: "tabs", script: "functional-tabs.mjs", server: "dev", sections: /^### (.+)$/gm, rerun: (s) => [s] },
   { name: "cards", script: "board-cards.mjs", server: "dev" },
+  { name: "audio", script: "audio-output.mjs", server: "dev" },
   { name: "offline", script: "offline-pwa.mjs", server: "preview" },
   { name: "hover", script: "hoverdiff.mjs", server: "dev", args: ["--combos=classic", "--sizes=1440x900", "--screens=1"] },
 ];
